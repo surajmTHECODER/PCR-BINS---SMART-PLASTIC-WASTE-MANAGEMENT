@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Plastic Bin – Rewards</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: #e0f7fa;
+    }
+    .card {
+      background: #fff; padding: 24px 28px; width: 95%; max-width: 450px;
+      border-radius: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+    }
+    h1 { margin-top: 0; text-align: center; font-size: 1.4rem; }
+    label { font-size: 0.9rem; }
+    input, select {
+      width: 100%; padding: 8px 10px; margin-top: 4px; margin-bottom: 12px;
+      border-radius: 8px; border: 1px solid #ccc; font-size: 0.9rem;
+    }
+    button {
+      width: 100%; padding: 10px 14px; border-radius: 999px;
+      border: none; font-size: 1rem; font-weight: 600;
+      background: #00bcd4; color: #fff; cursor: pointer;
+    }
+    .message { margin-top: 10px; min-height: 1.2em; font-size: 0.9rem; }
+    .success { color: #2e7d32; }
+    .error { color: #c62828; }
+    .summary { margin-top: 16px; font-size: 0.9rem; background:#f1f8e9; padding: 10px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Smart Plastic Bin</h1>
+
+    <label>
+      Phone Number (10 digits only):
+      <input type="text" id="userId" placeholder="Enter phone number" maxlength="10" />
+    </label>
+
+    <label>
+      Waste type (for now, select manually):
+      <select id="wasteType">
+        <option value="">-- Select --</option>
+        <option value="plastic">Plastic bottle</option>
+        <option value="other">Other waste</option>
+      </select>
+    </label>
+
+    <button id="submitBtn">Submit Waste</button>
+
+    <div id="message" class="message"></div>
+
+    <div id="summary" class="summary" style="display:none;">
+      <div><strong>Total valid uses:</strong> <span id="usesOut">0</span></div>
+      <div><strong>Points:</strong> <span id="pointsOut">0</span></div>
+      <div><strong>Cashback received:</strong> <span id="cashOut">No</span></div>
+    </div>
+  </div>
+
+  <script>
+    const submitBtn = document.getElementById("submitBtn");
+    const userIdInput = document.getElementById("userId");
+    const wasteTypeSelect = document.getElementById("wasteType");
+    const messageEl = document.getElementById("message");
+    const summaryBox = document.getElementById("summary");
+    const usesOut = document.getElementById("usesOut");
+    const pointsOut = document.getElementById("pointsOut");
+    const cashOut = document.getElementById("cashOut");
+
+    function getUserData(phone) {
+      const raw = localStorage.getItem("user_" + phone);
+      if (!raw) return { uses: 0, points: 0, cashGiven: false };
+      return JSON.parse(raw);
+    }
+
+    function saveUserData(phone, data) {
+      localStorage.setItem("user_" + phone, JSON.stringify(data));
+    }
+
+    function updateSummary(data) {
+      summaryBox.style.display = "block";
+      usesOut.textContent = data.uses;
+      pointsOut.textContent = data.points;
+      cashOut.textContent = data.cashGiven ? "Yes (₹10 given)" : "No";
+    }
+
+    submitBtn.addEventListener("click", () => {
+      const phone = userIdInput.value.trim();
+      const wasteType = wasteTypeSelect.value;
+
+      messageEl.textContent = "";
+      messageEl.className = "message";
+
+      // 10 digit numeric validation
+      const phoneCheck = /^[0-9]{10}$/;
+      if (!phoneCheck.test(phone)) {
+        messageEl.textContent = "❌ Phone number must be exactly 10 digits (no letters allowed).";
+        messageEl.classList.add("error");
+        return;
+      }
+
+      if (!wasteType) {
+        messageEl.textContent = "Please select the waste type.";
+        messageEl.classList.add("error");
+        return;
+      }
+
+      if (wasteType !== "plastic") {
+        messageEl.textContent = "Only plastic waste gets rewards. Please use this bin for plastic bottles.";
+        messageEl.classList.add("error");
+        return;
+      }
+
+      // Passed validation → run logic
+      let data = getUserData(phone);
+      data.uses += 1;
+
+      let msg = "";
+
+      if (!data.cashGiven) {
+        data.cashGiven = true;
+        msg += "🎉 First valid use! You get ₹10 cashback.\n";
+      } else {
+        data.points += 2;
+        msg += `💚 Thank you! You earned +2 points. Total points: ${data.points}.\n`;
+      }
+
+      if (data.points >= 10 && data.points % 10 === 0) {
+        msg += "🎁 Reward unlocked! You can redeem a coupon.";
+      }
+
+      saveUserData(phone, data);
+      updateSummary(data);
+
+      messageEl.textContent = msg;
+      messageEl.classList.add("success");
+    });
+  </script>
+</body>
+</html>
